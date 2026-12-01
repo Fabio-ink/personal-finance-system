@@ -6,6 +6,7 @@ import PageTitle from '../components/ui/PageTitle';
 import Button from '../components/ui/Button';
 import Select from '../components/ui/Select';
 import { formatCurrency } from '../utils/dateUtils';
+import { isInvestmentCategory } from '../utils/categoryUtils';
 import { getLocalTransactions } from '../services/db';
 import { useAuth } from '../contexts/AuthContext';
 import Modal from '../components/ui/Modal';
@@ -65,11 +66,14 @@ const calculateLocalReport = (transactions, planning, categories, month, year) =
   currentMonthTx.forEach(t => {
     const amt = parseFloat(t.amount) || 0;
     const catName = t.category?.name || t.categoryName || 'Outros';
+    const isInvestment = isInvestmentCategory(catName);
     if (t.transactionType === 'INCOME') {
       totalIncome += amt;
     } else if (t.transactionType === 'EXPENSE') {
-      totalExpense += amt;
-      categoryExpensesOnly[catName] = (categoryExpensesOnly[catName] || 0) + amt;
+      if (!isInvestment) {
+        totalExpense += amt;
+        categoryExpensesOnly[catName] = (categoryExpensesOnly[catName] || 0) + amt;
+      }
     }
 
     if (t.category || t.categoryId || t.categoryName) {
@@ -162,9 +166,10 @@ const calculateLocalReport = (transactions, planning, categories, month, year) =
     let exp = 0;
     mTx.forEach(t => {
       const amt = parseFloat(t.amount) || 0;
+      const catName = t.category?.name || t.categoryName;
       if (t.transactionType === 'INCOME') {
         inc += amt;
-      } else if (t.transactionType === 'EXPENSE') {
+      } else if (t.transactionType === 'EXPENSE' && !isInvestmentCategory(catName)) {
         exp += amt;
       }
     });
@@ -702,7 +707,7 @@ function ReportsPage() {
                       const hasBudget = limit > 0;
                       const ratio = hasBudget ? (spent / limit) * 100 : 0;
                       const exceeded = hasBudget && spent > limit;
-                      const isInvestment = report.categoryName?.toLowerCase() === 'investimentos';
+                      const isInvestment = isInvestmentCategory(report.categoryName);
                       const displayName = report.categoryName ? t(`categories.${report.categoryName.toLowerCase()}`, report.categoryName) : t('common.all');
 
                       // Determine colors and status message

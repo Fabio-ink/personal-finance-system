@@ -88,7 +88,8 @@ public class DashboardService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal totalSpent = transactions.stream()
-                .filter(t -> t.getTransactionType() == TransactionType.EXPENSE)
+                .filter(t -> t.getTransactionType() == TransactionType.EXPENSE
+                        && (t.getCategory() == null || !t.getCategory().isInvestment()))
                 .map(Transaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 

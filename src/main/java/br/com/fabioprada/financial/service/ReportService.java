@@ -61,13 +61,16 @@ public class ReportService {
 
         for (Transaction t : currentMonthTx) {
             BigDecimal amt = t.getAmount() != null ? t.getAmount() : BigDecimal.ZERO;
+            boolean isInvestment = t.getCategory() != null && t.getCategory().isInvestment();
             if (t.getTransactionType() == TransactionType.INCOME) {
                 totalIncome = totalIncome.add(amt);
             } else if (t.getTransactionType() == TransactionType.EXPENSE) {
-                totalExpense = totalExpense.add(amt);
-                if (t.getCategory() != null) {
-                    Long catId = t.getCategory().getId();
-                    categoryExpensesOnly.put(catId, categoryExpensesOnly.getOrDefault(catId, BigDecimal.ZERO).add(amt));
+                if (!isInvestment) {
+                    totalExpense = totalExpense.add(amt);
+                    if (t.getCategory() != null) {
+                        Long catId = t.getCategory().getId();
+                        categoryExpensesOnly.put(catId, categoryExpensesOnly.getOrDefault(catId, BigDecimal.ZERO).add(amt));
+                    }
                 }
             }
 
@@ -141,9 +144,10 @@ public class ReportService {
 
             for (Transaction t : mTx) {
                 BigDecimal amt = t.getAmount() != null ? t.getAmount() : BigDecimal.ZERO;
+                boolean isInvestment = t.getCategory() != null && t.getCategory().isInvestment();
                 if (t.getTransactionType() == TransactionType.INCOME) {
                     inc = inc.add(amt);
-                } else if (t.getTransactionType() == TransactionType.EXPENSE) {
+                } else if (t.getTransactionType() == TransactionType.EXPENSE && !isInvestment) {
                     exp = exp.add(amt);
                 }
             }

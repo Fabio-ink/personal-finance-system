@@ -14,6 +14,7 @@ import PageTitle from '../components/ui/PageTitle';
 import DashboardAction from '../components/DashboardAction';
 import AccountBalanceCarousel from '../components/AccountBalanceCarousel';
 import { formatCurrency } from '../utils/dateUtils';
+import { isInvestmentTransaction } from '../utils/categoryUtils';
 import { useTranslation } from 'react-i18next';
 import { ptBR, enUS } from 'date-fns/locale';
 import api from '../services/api';
@@ -21,26 +22,32 @@ import { format, subMonths, startOfMonth, endOfMonth } from 'date-fns';
 import { getLocalTransactions, getCachedAccounts, getCachedCategories } from '../services/db';
 import { TrendingUp, TrendingDown, Info } from 'lucide-react';
 
+const sumTransactionsInRange = (transactions, start, end) => {
+  let totalIncome = 0;
+  let totalSpent = 0;
+
+  transactions.forEach(t => {
+    const tDate = new Date(t.creationDate);
+    if (tDate >= start && tDate <= end) {
+      const amt = parseFloat(t.amount) || 0;
+      if (t.transactionType === 'INCOME') {
+        totalIncome += amt;
+      } else if (t.transactionType === 'EXPENSE' && !isInvestmentTransaction(t)) {
+        totalSpent += amt;
+      }
+    }
+  });
+
+  return { totalIncome, totalSpent };
+};
+
 const calculateLocalSummary = (transactions) => {
   const getMonthData = (date) => {
-    const start = startOfMonth(date);
-    const end = endOfMonth(date);
-    
-    let totalIncome = 0;
-    let totalSpent = 0;
-    
-    transactions.forEach(t => {
-      const tDate = new Date(t.creationDate);
-      if (tDate >= start && tDate <= end) {
-        const amt = parseFloat(t.amount) || 0;
-        if (t.transactionType === 'INCOME') {
-          totalIncome += amt;
-        } else if (t.transactionType === 'EXPENSE') {
-          totalSpent += amt;
-        }
-      }
-    });
-
+    const { totalIncome, totalSpent } = sumTransactionsInRange(
+      transactions,
+      startOfMonth(date),
+      endOfMonth(date)
+    );
     return { totalSpent, totalIncome, plannedBudget: 0 };
   };
 
@@ -62,22 +69,11 @@ const mergeSummaryWithLocalUnsynced = (serverSummary, localTransactions) => {
   const previousMonth = subMonths(currentMonth, 1);
 
   const applyUnsyncedToMonth = (monthData, date) => {
-    const start = startOfMonth(date);
-    const end = endOfMonth(date);
-    let extraIncome = 0;
-    let extraSpent = 0;
-
-    unsynced.forEach(t => {
-      const tDate = new Date(t.creationDate);
-      if (tDate >= start && tDate <= end) {
-        const amt = parseFloat(t.amount) || 0;
-        if (t.transactionType === 'INCOME') {
-          extraIncome += amt;
-        } else if (t.transactionType === 'EXPENSE') {
-          extraSpent += amt;
-        }
-      }
-    });
+    const { totalIncome: extraIncome, totalSpent: extraSpent } = sumTransactionsInRange(
+      unsynced,
+      startOfMonth(date),
+      endOfMonth(date)
+    );
 
     return {
       ...monthData,

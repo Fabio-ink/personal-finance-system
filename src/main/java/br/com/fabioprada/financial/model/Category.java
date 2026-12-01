@@ -1,5 +1,6 @@
 package br.com.fabioprada.financial.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -24,6 +25,21 @@ public class Category {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
-    @com.fasterxml.jackson.annotation.JsonIgnore
+    @JsonIgnore
     private User user;
+
+    @JsonIgnore
+    public boolean isInvestment() {
+        return isInvestmentName(getName());
+    }
+
+    public static boolean isInvestmentName(String categoryName) {
+        if (categoryName == null) {
+            return false;
+        }
+        String normalizedName = categoryName.trim().toLowerCase();
+        return "investimentos".equals(normalizedName)
+                || "investments".equals(normalizedName)
+                || "investimento".equals(normalizedName);
+    }
 }

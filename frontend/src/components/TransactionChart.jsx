@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useTranslation } from 'react-i18next';
+import { isInvestmentTransaction } from '../utils/categoryUtils';
 
 const TransactionChart = ({ transactions }) => {
     const { t, i18n } = useTranslation();
@@ -58,7 +59,7 @@ const TransactionChart = ({ transactions }) => {
             }
             if (t.transactionType === 'INCOME') {
                 acc[date].income += t.amount;
-            } else if (t.transactionType === 'EXPENSE') {
+            } else if (t.transactionType === 'EXPENSE' && !isInvestmentTransaction(t)) {
                 acc[date].expense += t.amount;
             } else if (t.transactionType === 'TRANSFER') {
                 acc[date].transfer += t.amount;
